@@ -71,7 +71,7 @@
 
 /* Clean is black and white, in a full range of greys rather than two flat tones, with one RSW red: the
    brand's colours turn to ink, silver and paper there (Manga keeps its own), and crimson becomes a bold
-   red, so everything built from them follows: buttons, fields, cartons and planets. Photos stay in full
+   red, so everything built from them follows: buttons, fields and planets. Photos stay in full
    colour. */
 [data-mode="clean"] {
   --coal: #0c0c0d; /* ink */
@@ -256,8 +256,7 @@ h3 {
 }
 
 .overline,
-.chapter,
-.tag {
+.chapter {
   font: 600 0.75rem / 1.2 var(--body);
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -736,7 +735,7 @@ h3 {
   z-index: -1;
 }
 
-/* The range on a red glow. Under 900px the boxes follow the words. */
+/* The range: three tubs bursting out of one crash, on a red glow. Under 900px they follow the words. */
 .showcase {
   position: relative;
   container-type: inline-size;
@@ -744,7 +743,7 @@ h3 {
   aspect-ratio: 16 / 11;
 }
 
-/* A red spotlight behind the boxes, like a product shot */
+/* A red spotlight behind the tubs, like a product shot */
 .showcase::before {
   content: "";
   position: absolute;
@@ -753,57 +752,76 @@ h3 {
   background: radial-gradient(closest-side, color-mix(in srgb, var(--crimson) 70%, transparent), transparent);
 }
 
-.showcase .product {
-  --spin: var(--base);
-  position: absolute;
-}
-
-.showcase .product:nth-child(1) {
-  --w: 25cqi;
-  --base: 30deg;
-  --i: 1;
-  --delay: -2s;
-  bottom: 34%;
-  left: 7%;
-}
-
-.showcase .product:nth-child(2) {
-  --w: 25cqi;
-  --base: -52deg;
-  --i: 2;
-  --delay: -3.5s;
-  right: 7%;
-  bottom: 38%;
-}
-
-/* Protein, front and centre */
-.showcase .product:nth-child(3) {
-  --w: 34cqi;
-  --base: -24deg;
+.showcase img {
   --i: 0;
-  --delay: 0s;
-  bottom: 4%;
-  left: 33%;
+  position: absolute;
+  height: auto;
 }
 
-/* Clean lights the cartons from behind in red */
+/* The crash: its juices come out of the dark */
+.showcase img:nth-child(1) {
+  top: -16cqi;
+  left: -20cqi;
+  width: 140cqi;
+  max-width: none;
+  mask-image: radial-gradient(46% 72% at 50% 61%, #000 55%, transparent);
+}
+
+.showcase img:nth-child(2) {
+  --i: 2;
+  --delay: -2s;
+  bottom: 11%;
+  left: -7cqi;
+  width: 40cqi;
+  rotate: -6deg;
+}
+
+.showcase img:nth-child(3) {
+  --i: 3;
+  --delay: -3.5s;
+  right: -7cqi;
+  bottom: 11%;
+  width: 39cqi;
+  rotate: 6deg;
+}
+
+/* Hydrazen, front and centre */
+.showcase img:nth-child(4) {
+  --i: 1;
+  bottom: 0;
+  left: 29cqi;
+  width: 42cqi;
+  rotate: -2deg;
+}
+
+/* Clean lights the tubs from behind in red */
 [data-mode="clean"] .showcase::before {
   background: radial-gradient(closest-side, rgb(208 2 27 / 0.5), transparent);
 }
 
-/* Under 900px the range's boxes stack under its words, so its scene can be taller than the screen. The
+/* Under 900px the range's tubs stack under its words, so its scene can be taller than the screen. The
    photo scenes keep to the screen instead of stretching with it, so their words stay on screen and clear
    of the music switch at the bottom. */
 @media (max-width: 56.24rem) {
+  .slide .showcase {
+    margin-top: 4rem; /* the crash stays clear of the button */
+  }
+
   .slide:has(.slide-photo) {
     align-self: start;
     min-height: calc(100svh - 4.75rem - var(--promo));
   }
 }
 
-/* The boxes spin in one after another whenever their scene appears */
-.slide.is-active .product {
-  animation: box-in 1.3s var(--ease) calc(var(--d, 0s) + 0.3s + var(--i) * 0.15s) backwards;
+/* They burst out one after another whenever their scene appears, and the tubs then hover in place */
+:is(.slide.is-active, .world) .showcase img {
+  animation:
+    tub-in 0.7s var(--ease-back) calc(var(--d, 0s) + 0.3s + var(--i) * 0.12s) backwards,
+    float 5s ease-in-out var(--delay, 0s) infinite alternate;
+}
+
+:is(.slide.is-active, .world) .showcase img:first-child {
+  animation-name: tub-in, none;
 }
 
 /* Wide screens: the words at the bottom left. The range stands beside them; a photo's subject is on its
@@ -1397,11 +1415,6 @@ h3 {
   rotate: 1deg;
 }
 
-/* …except the shop's cards: Firefox draws a 3D carton inside a tilted parent in loose pieces */
-[data-mode="manga"] .panel:has(.box) {
-  rotate: none;
-}
-
 /* ==========================================================================
    Rooms: full-bleed sections with their own background.
    Inside a room, accent and muted text follow the room's text colour,
@@ -1442,200 +1455,6 @@ h3 {
 [data-mode="manga"] .room-ink .chapter {
   background: var(--accent);
   color: var(--ink);
-}
-
-/* ==========================================================================
-   Product boxes: CSS 3D cartons standing in for product photos.
-   .product is the camera (perspective, looking down a little) and casts the
-   floor shadow; its .box turns by --spin. Set on the product or a parent:
-   --w width, --c carton colour, --on print colour, --kana and --sub label
-   text, --fs to shrink a long name.
-   ========================================================================== */
-
-/* Registered so --spin can animate, and so each face can shade itself from it */
-@property --spin {
-  syntax: "<angle>";
-  inherits: true;
-  initial-value: -28deg;
-}
-
-.product {
-  --h: calc(var(--w) * 1.3);
-  --d: calc(var(--w) * 0.62);
-  position: relative;
-  width: var(--w);
-  perspective: calc(var(--w) * 5);
-  perspective-origin: 50% -120%;
-}
-
-.product::before {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: calc(var(--w) * 1.6);
-  height: calc(var(--w) * 0.4);
-  translate: -50% 50%;
-  background: radial-gradient(closest-side, rgb(70 15 15 / 0.32), transparent);
-}
-
-[data-mode="clean"] .product::before {
-  background: radial-gradient(closest-side, rgb(0 0 0 / 0.32), transparent);
-}
-
-.box {
-  position: relative;
-  height: var(--h);
-  font-size: calc(var(--w) * 0.1);
-  line-height: 1;
-  transform-style: preserve-3d;
-  rotate: y var(--spin);
-}
-
-.box i {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: var(--c);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
-  color: var(--on);
-  font-style: normal;
-  backface-visibility: hidden;
-  /* Brightest facing the light at front-left, darker as the face (--a) turns away */
-  filter: brightness(calc(0.72 + 0.3 * cos(var(--spin) + var(--a, 0deg) + 30deg)));
-}
-
-.box .front {
-  place-items: start;
-  align-content: space-between;
-  padding: 0.8em 0.8em 2.2em;
-  transform: translateZ(calc(var(--d) / 2));
-}
-
-.box .back {
-  --a: 180deg;
-  transform: rotateY(180deg) translateZ(calc(var(--d) / 2));
-}
-
-/* Sides are --d wide, centred, then swung out to the box's edges */
-.box .right,
-.box .left {
-  inset: 0 calc(50% - var(--d) / 2);
-}
-
-.box .right {
-  --a: 90deg;
-  transform: rotateY(90deg) translateZ(calc(var(--w) / 2));
-}
-
-.box .left {
-  --a: -90deg;
-  transform: rotateY(-90deg) translateZ(calc(var(--w) / 2));
-}
-
-/* The lid is lit from above and carries the brand dot */
-.box .top {
-  inset: calc(50% - var(--d) / 2) 0;
-  background: radial-gradient(circle, var(--on) 0 15%, transparent 16%), var(--c);
-  filter: brightness(1.1);
-  transform: rotateX(90deg) translateZ(calc(var(--h) / 2));
-}
-
-.box b {
-  font: 900 0.75em / 1 var(--display);
-  font-stretch: 125%;
-}
-
-.box strong {
-  font: 900 var(--fs, 2em) / 0.9 var(--display);
-  font-stretch: 125%;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-}
-
-/* Katakana down the right edge */
-.box .front::before {
-  content: var(--kana);
-  position: absolute;
-  top: 0.8em;
-  right: 0.55em;
-  font: 1.05em / 1 var(--sfx);
-  writing-mode: vertical-rl;
-  opacity: 0.5;
-}
-
-/* Flavour and size on a band across the bottom */
-.box .front::after {
-  content: var(--sub);
-  position: absolute;
-  inset: auto 0 0;
-  padding: 0.75em 0.8em;
-  background: var(--on);
-  color: var(--c);
-  font: 800 0.5em / 1.2 var(--body);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.box .right::before,
-.box .left::before {
-  font: 800 0.4em / 1 var(--body);
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  writing-mode: vertical-rl;
-}
-
-.box .right::before {
-  content: "Lab tested · every batch";
-}
-
-.box .left::before {
-  content: "Tap into your final form";
-}
-
-/* Barcode */
-.box .back::before {
-  content: "";
-  width: 50%;
-  height: 12%;
-  background: repeating-linear-gradient(90deg, var(--on) 0 0.1em, transparent 0 0.25em, var(--on) 0 0.3em, transparent 0 0.5em);
-}
-
-/* The next drop: a see-through dashed outline */
-.box.ghost i {
-  background: none;
-  border: 0.12em dashed;
-  box-shadow: none;
-  filter: none;
-  backface-visibility: visible;
-}
-
-.box.ghost {
-  --fs: 4em;
-}
-
-.box.ghost .front {
-  place-items: center;
-  padding: 0;
-}
-
-.box.ghost :is(.back, .right, .left)::before {
-  content: none;
-}
-
-/* Manga: inked edges */
-[data-mode="manga"] .box:not(.ghost) i {
-  box-shadow: inset 0 0 0 0.1em var(--coal);
-}
-
-/* Hero boxes and the featured card's box hover in place */
-:is(.showcase, .featured) .box {
-  animation: float 5s ease-in-out var(--delay, 0s) infinite alternate;
-}
-
-:is(.showcase, .featured) .product::before {
-  animation: float-shadow 5s ease-in-out var(--delay, 0s) infinite alternate;
 }
 
 /* ==========================================================================
@@ -2179,8 +1998,8 @@ html.world-open {
   object-position: 30% 50%;
 }
 
-/* The Lab's picture is its range of cartons */
-.world-cartons {
+/* The Lab's picture is its range of tubs */
+.world-tubs {
   display: grid;
   align-content: center;
   padding: 4rem 2rem 2rem 0;
@@ -2245,12 +2064,12 @@ html.world-open {
     min-height: 60vw;
   }
 
-  .world-cartons {
+  .world-tubs {
     place-items: center;
     padding: 0 var(--gutter) 1.5rem;
   }
 
-  .world-cartons .showcase {
+  .world-tubs .showcase {
     width: auto;
     height: 100%;
     max-width: 100%;
@@ -2258,7 +2077,12 @@ html.world-open {
 }
 
 /* ==========================================================================
-   The Lab
+   The Lab: the flavours
+   Every flavour is a clash between two. --a and --b are the colours of its left and right halves, and the
+   stage splits down the middle with each side in the OTHER one's colour, so each juice stands out where it
+   pours in. They crash behind the tub, and each half of the name sits on its own side. main.js puts .is-on
+   on the flavour picked, which plays the crash: the halves slam shut over the last flavour, the juices
+   pour in, the tub and the fruit burst out of the middle, and the name lands.
    ========================================================================== */
 
 /* Clean: the shop follows the banner closely, under a shop-sized title */
@@ -2270,179 +2094,693 @@ html.world-open {
   font-size: clamp(1.75rem, 4vw, 3.5rem);
 }
 
-/* Manga's protein leads: full width on tablets, two columns by two rows on wide screens.
-   Clean's shop is an even grid. */
-.products {
+.clash {
+  --night: #140c12; /* the near-black of the tubs, for type and the picker */
+  --strip: 10.75rem; /* the picker's height */
+  --slam: 0.34s; /* when the two juices meet */
+  margin: clamp(1.5rem, 3vw, 2.5rem) calc(var(--gutter) * -1) clamp(3.5rem, 7vw, 6rem);
+  background: var(--night);
+  color: #fff;
+}
+
+.flavours {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin-top: clamp(2.5rem, 5vw, 4rem);
-}
-
-[data-mode="manga"] .products .featured {
-  grid-column: 1 / -1;
-}
-
-@media (min-width: 64rem) {
-  .products {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  [data-mode="manga"] .products .featured {
-    grid-column: span 2;
-    grid-row: span 2;
-  }
-}
-
-/* Phones swipe sideways through the cards instead of scrolling past five tall ones */
-@media (max-width: 40rem) {
-  .products {
-    grid-template-columns: none;
-    grid-auto-columns: 82%;
-    grid-auto-flow: column;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--gutter);
-    scrollbar-width: none;
-    margin-inline: calc(var(--gutter) * -1);
-    padding: 0 var(--gutter) 1rem;
-  }
-
-  [data-mode="manga"] .products .featured {
-    grid-column: auto;
-  }
-
-  .products > li {
-    scroll-snap-align: start;
-  }
-}
-
-/* Column cards, so Buy now lines up along the bottom of each row */
-.products > li {
-  display: flex;
-  flex-direction: column;
-}
-
-/* The "photo": a box on a soft spotlight in its own colour, bleeding to the card's edges */
-.stage {
-  container-type: inline-size;
-  display: grid;
-  place-items: end center;
-  flex-grow: 1;
-  aspect-ratio: 4 / 3;
-  margin: calc(var(--pad) * -1) calc(var(--pad) * -1) 0.5rem;
-  padding-bottom: 9%;
-  border-radius: var(--radius) var(--radius) 0 0;
-  background:
-    radial-gradient(60% 55% at 50% 45%, color-mix(in srgb, var(--c, transparent) 20%, transparent), transparent),
-    color-mix(in srgb, var(--ink) 4%, var(--surface));
   overflow: clip;
+  touch-action: pan-y pinch-zoom; /* main.js: a sideways swipe moves to the next flavour */
 }
 
-/* Clean's shop photos stay one size; the buy row's auto margin lines up the card bottoms. Each carton
-   stands on a block of colour (--stage, set per card) with its name huge behind it, bleeding off the
-   edges like a poster. */
-[data-mode="clean"] .stage {
+/* The stage and the picker fill the screen under the bar together, so a tap on a tile shows its crash */
+.flavour {
+  --on-a: #fff; /* small type on each colour */
+  --on-b: var(--night);
+  --seam: 50% 0, 49% 18%, 51.4% 27%, 48.4% 61%, 51% 70%, 49.6% 100%; /* the same lightning as on the label */
   position: relative;
   isolation: isolate;
-  flex-grow: 0;
-  aspect-ratio: 1;
-  background: var(--stage, var(--coal));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: end;
+  column-gap: 30%; /* the tub's */
+  height: clamp(21rem, calc(100svh - 5rem - var(--promo) - var(--strip)), 48rem);
+  padding: 0 var(--gutter) var(--foot);
+
+  /* The name: --w is its widest word in ems, --rows its lines. --words is how high it all reaches. */
+  --foot: clamp(1rem, 3.5svh, 2rem);
+  --size: clamp(2.25rem, min(calc((100vw - 2 * var(--gutter)) * 0.325 / var(--w)), 25svh), 11.5rem);
+  --words: calc(var(--foot) + 6.2rem + var(--size) * 0.86 * var(--rows, 1));
 }
 
-[data-mode="clean"] .stage::before {
-  content: attr(data-name);
-  position: absolute;
-  inset: 22% -10% auto;
-  z-index: -1;
-  color: rgb(255 255 255 / 0.14);
-  font: 900 27cqi / 0.8 var(--display);
-  font-stretch: 125%;
-  letter-spacing: -0.04em;
-  text-align: center;
-  text-transform: uppercase;
-  white-space: nowrap;
+/* The last flavour stays until the new one's halves have covered it */
+.js .flavour {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  transition: visibility 0s var(--slam);
 }
 
-/* On the silver block the name is ink */
-[data-mode="clean"] .products li:nth-child(3) .stage::before {
-  color: rgb(12 12 13 / 0.12);
-}
-
-[data-mode="clean"] .stage .product {
-  --w: 40cqi;
-}
-
-[data-mode="clean"] .stage .product::before {
-  background: radial-gradient(closest-side, rgb(0 0 0 / 0.45), transparent);
-}
-
-/* Held by the mouse it follows the drag at once */
-.stage .product.is-turning {
+.js .flavour.is-on {
+  z-index: 1;
+  visibility: visible;
   transition: none;
 }
 
-.stage .product {
-  --w: 34cqi;
-  --spin: var(--base, -28deg);
-  transition: --spin 1s var(--ease);
+.flavour::before,
+.flavour::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: radial-gradient(45% 60% at 50% 42%, rgb(255 255 255 / 0.4), transparent), var(--b);
+  clip-path: polygon(0 0, var(--seam), 0 100%);
 }
 
-/* The big protein card centres a bigger box in its tall stage */
-@media (min-width: 64rem) {
-  [data-mode="manga"] .featured .stage {
-    place-items: center;
-  }
-
-  [data-mode="manga"] .featured .stage .product {
-    --w: 44cqi;
-  }
+.flavour::after {
+  background: radial-gradient(45% 60% at 50% 42%, rgb(255 255 255 / 0.22), transparent), var(--a);
+  clip-path: polygon(100% 0, var(--seam), 100% 100%);
 }
 
-/* Each box spins in when its card scrolls into view, and turns to show its side on hover */
-.products .is-in .product {
-  animation: box-in 1.2s var(--ease) 0.1s backwards;
+/* Stands in for the narrow letters if the web font doesn't arrive, so the names still fit */
+@font-face {
+  font-family: "Narrow";
+  src: local("Arial Bold"), local("Arial"), local("Roboto"), local("Liberation Sans Bold");
+  size-adjust: 65%;
 }
 
-@media (hover: hover) {
-  .products li:hover .product {
-    --spin: calc(var(--base, -28deg) + 70deg);
-  }
+/* Half the name on each side, in its own juice's colour */
+.flavour h3 {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: inherit;
+  column-gap: inherit;
+  align-items: end;
+  font: 900 var(--size) / 0.84 var(--display);
+  font-stretch: 62%;
+  letter-spacing: -0.005em;
+  pointer-events: none; /* its box lies over the tub */
 }
 
-.tag {
-  color: var(--accent-text);
+.flavour h3 small {
+  margin-bottom: 0.4em;
+  color: var(--on-b);
+  font-size: clamp(0.9rem, 1.7vw, 1.6rem);
+  font-stretch: 125%;
 }
 
-.panel .meta {
-  color: var(--ink);
-  font-size: 0.85rem;
-  font-weight: 600;
+.flavour h3 span {
+  grid-row: 2;
+  color: var(--a);
+  font-family: Archivo, Narrow, sans-serif;
+}
+
+.flavour h3 span:last-child {
+  grid-column: 2;
+  color: var(--b);
+  text-align: right;
+}
+
+.taste {
+  margin-top: 0.8rem;
+  color: var(--on-b);
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.taste b {
+  display: block;
+  font-size: 1.1em;
+  font-weight: 800;
 }
 
 .buy {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-top: auto;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-  font-size: 1.05rem;
-  font-weight: 800;
+  justify-content: end;
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.8rem;
+  color: var(--on-a);
 }
 
-.buy .btn {
-  padding: 0.75rem 1.1rem;
-  font-size: 0.75rem;
+.buy p {
+  width: 100%;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  text-align: right;
 }
 
-.future {
-  border-style: dashed;
+.price {
+  font: 900 1.9rem / 1 var(--display);
+  font-stretch: 100%;
+}
+
+.flavour .btn {
+  background: var(--b);
+  color: var(--on-b);
+}
+
+.flavour .btn:disabled {
   background: none;
-  box-shadow: none;
+  box-shadow: inset 0 0 0 2px;
+  color: inherit;
+}
+
+/* White inside black, so it shows on any two colours */
+.flavour :focus-visible {
+  outline-color: #fff;
+  box-shadow: 0 0 0 3px var(--night);
+}
+
+/* The crash. Its pictures share one frame: the juices meet at 50% 61% of theirs, which lands on --hit. On
+   a wide, low stage they pour in flatter (--fall), so the streams still show. */
+.crash {
+  --juice: max(102cqw, 150cqh);
+  --fall: clamp(var(--juice) * 0.42, 122cqh, var(--juice) * 0.5625);
+  --hit: min(43cqh, 100cqh - var(--words) - 11cqh); /* its arms end above the name */
+  --tub: min(27cqw, 60cqh);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  container-type: size;
+}
+
+.crash > * {
+  position: absolute;
+  left: 50%;
+}
+
+.juice {
+  top: calc(var(--hit) - var(--fall) * 0.61);
+  width: var(--juice);
+  height: var(--fall);
+  max-width: none;
+  margin-left: calc(var(--juice) / -2);
+  pointer-events: none;
+}
+
+/* One picture, three parts: the crown they throw up, the left stream and the right stream */
+.juice:nth-child(1) {
+  clip-path: ellipse(32% 42% at 50% 64%);
+  transform-origin: 50% 61%;
+}
+
+.juice:nth-child(2) {
+  clip-path: polygon(0 0, 50% 0, 51% 52%, 50% 59%, 48% 62%, 45% 60%, 38% 56%, 25% 50%, 12% 50%, 0 62%);
+}
+
+.juice:nth-child(3) {
+  clip-path: polygon(100% 0, 50% 0, 49% 52%, 50% 59%, 52% 62%, 55% 60%, 62% 56%, 75% 50%, 88% 50%, 100% 62%);
+}
+
+.tub {
+  bottom: 5cqh;
+  width: var(--tub);
+  margin-left: calc(var(--tub) / -2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--night);
+  translate: calc(var(--mx, 0) * -8px) calc(var(--my, 0) * -5px); /* main.js: where the mouse is, -1 to 1 */
+  rotate: -5deg;
+  cursor: pointer;
+}
+
+/* The picture has the tub's shadow round it: 8% each side and 12% below */
+.tub img {
+  display: block;
+  width: 116%;
+  height: auto;
+  margin: 0 -8% -14%;
+}
+
+/* A sticker on the lid until the first tap */
+.tub::before {
+  --star: polygon(50% 0, 59% 14%, 73% 6%, 76% 22%, 93% 22%, 88% 38%, 100% 50%, 88% 62%, 93% 78%, 76% 78%, 73% 94%, 59% 86%, 50% 100%, 41% 86%, 27% 94%, 24% 78%, 7% 78%, 12% 62%, 0 50%, 12% 38%, 7% 22%, 24% 22%, 27% 6%, 41% 14%);
+  content: "Tap\a me";
+  position: absolute;
+  top: -4%;
+  right: -9%;
+  z-index: 1;
+  display: grid;
+  width: 34%;
+  aspect-ratio: 1;
+  place-items: center;
+  background: #fff;
+  clip-path: var(--star);
+  font: 900 calc(var(--tub) * 0.075) / 0.9 var(--display);
+  font-stretch: 100%;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: pre;
+  rotate: 14deg;
+}
+
+.is-tapped .tub::before {
+  display: none;
+}
+
+/* Fruit, the left flavour's on the left: --x and --y from where the juices meet, --s across, --r turned.
+   It never hangs lower than the top of the name. */
+.bit {
+  top: min(calc(var(--hit) + var(--y)), calc(100cqh - var(--words) - var(--s) * 0.5));
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2);
+  object-fit: contain;
+  translate: calc(var(--x) + var(--mx, 0) * 16px) calc(var(--my, 0) * 10px);
+  rotate: var(--r);
+  pointer-events: none;
+}
+
+.bit:nth-of-type(4) { --x: calc(var(--tub) * -0.96); --y: -1cqh; --s: calc(var(--tub) * 0.52); --r: -12deg; --t: 3.4s; }
+.bit:nth-of-type(5) { --x: calc(var(--tub) * 0.98); --y: -1cqh; --s: calc(var(--tub) * 0.5); --r: 12deg; --t: 4.1s; }
+.bit:nth-of-type(6) { --x: calc(var(--tub) * -1.54); --y: -12cqh; --s: calc(var(--tub) * 0.36); --r: 18deg; --t: 4.6s; }
+.bit:nth-of-type(7) { --x: calc(var(--tub) * 1.54); --y: 3cqh; --s: calc(var(--tub) * 0.36); --r: -16deg; --t: 3.7s; }
+
+/* The crash plays in --slam plus a second; transform and opacity only, so cheap phones keep up */
+@media (prefers-reduced-motion: no-preference) {
+  .flavour.is-on {
+    animation:
+      clash-jolt 0.3s var(--slam) linear backwards,
+      clash-ink var(--slam) step-end;
+  }
+
+  .flavour.is-on::before {
+    animation: clash-shut var(--slam) cubic-bezier(0.6, 0, 0.9, 0.5) backwards;
+  }
+
+  .flavour.is-on::after {
+    --from: 52%;
+    animation: clash-shut var(--slam) cubic-bezier(0.6, 0, 0.9, 0.5) backwards;
+  }
+
+  .is-on .juice {
+    animation: clash-pour calc(var(--slam) * 0.75) calc(var(--slam) * 0.3) cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
+  }
+
+  .is-on .juice:nth-child(3) {
+    --from: 34%;
+  }
+
+  .is-on .juice:nth-child(1) {
+    animation: clash-burst 0.45s var(--slam) cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+  }
+
+  /* A white flash hides the tub coming out */
+  .is-on .crash::after {
+    content: "";
+    position: absolute;
+    top: var(--hit);
+    left: 50%;
+    width: 70cqh;
+    height: 70cqh;
+    margin: -35cqh;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, #fff 45%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    animation: clash-flash 0.34s calc(var(--slam) - 0.05s) ease-out;
+  }
+
+  [data-mode="manga"] .is-on .crash::after {
+    content: "ドゴン";
+    display: grid;
+    width: 92cqh;
+    height: 92cqh;
+    margin: -46cqh;
+    place-items: center;
+    border-radius: 0;
+    background: #fff;
+    clip-path: polygon(50% 0, 56% 22%, 69% 6%, 68% 27%, 89% 14%, 77% 35%, 100% 34%, 80% 48%, 99% 60%, 77% 61%, 88% 83%, 68% 72%, 66% 97%, 54% 77%, 43% 100%, 40% 76%, 21% 93%, 29% 70%, 4% 78%, 22% 58%, 0 47%, 22% 41%, 6% 20%, 29% 30%, 26% 6%, 43% 23%);
+    color: var(--crimson);
+    font: 400 17cqh / 1 var(--sfx);
+    animation: clash-hit 0.5s calc(var(--slam) - 0.05s) backwards;
+  }
+
+  .is-on .tub {
+    transition: translate 0.5s var(--ease);
+    animation: clash-rise 0.75s var(--slam) backwards;
+  }
+
+  .is-on .tub img {
+    animation: clash-bob 3s calc(var(--slam) + 0.8s) ease-in-out infinite alternate;
+  }
+
+  .is-on .tub::before {
+    animation: clash-stick 0.5s calc(var(--slam) + 0.9s) var(--ease-back) backwards, clash-nudge 2.4s 3s ease-in-out infinite;
+  }
+
+  .is-on .bit {
+    transition: translate 0.5s var(--ease);
+    animation:
+      clash-fling 0.8s var(--slam) cubic-bezier(0.18, 1.25, 0.4, 1) backwards,
+      clash-bob var(--t) calc(var(--slam) + 0.8s) ease-in-out infinite alternate;
+  }
+
+  .is-on h3 > * {
+    animation: clash-land 0.45s calc(var(--slam) + 0.06s) var(--ease-back) backwards;
+  }
+
+  .is-on h3 span:last-child,
+  .is-on .buy {
+    --from: 30%;
+  }
+
+  .is-on :is(.taste, .buy) {
+    animation: clash-land 0.5s calc(var(--slam) + 0.2s) var(--ease) backwards;
+  }
+
+  .is-away * {
+    animation-play-state: paused !important;
+  }
+
+  @keyframes clash-shut {
+    from { translate: var(--from, -52%) 0; }
+  }
+
+  @keyframes clash-pour {
+    from { translate: var(--from, -34%) -62%; }
+  }
+
+  @keyframes clash-burst {
+    from { scale: 0.2; opacity: 0; }
+  }
+
+  @keyframes clash-flash {
+    0% { scale: 0.3; opacity: 0; }
+    15% { scale: 1; opacity: 1; }
+    to { scale: 2.2; opacity: 0; }
+  }
+
+  @keyframes clash-hit {
+    from { scale: 0.2; rotate: -30deg; opacity: 0; }
+    25% { scale: 1.1; rotate: -8deg; opacity: 1; }
+    75% { scale: 1; rotate: -6deg; opacity: 1; }
+    to { scale: 1.5; rotate: -4deg; opacity: 0; }
+  }
+
+  /* No black behind the halves until they have met: the last flavour shows there */
+  @keyframes clash-ink {
+    from { background-color: transparent; }
+  }
+
+  @keyframes clash-rise {
+    from { translate: 0 calc(var(--hit) - 95cqh + 50%); scale: 0.3 0.2; opacity: 0; } /* where the juices meet */
+    8% { opacity: 1; }
+    30% { translate: 0 -7%; scale: 0.9 1.12; }
+    55% { translate: 0 1%; scale: 1.06 0.94; }
+    78% { translate: 0 -1%; scale: 0.985 1.015; }
+  }
+
+  @keyframes clash-fling {
+    from { translate: 0; scale: 0.1; rotate: -220deg; opacity: 0; }
+    12% { opacity: 1; }
+  }
+
+  @keyframes clash-bob {
+    to { transform: translateY(-3%) rotate(2deg); }
+  }
+
+  @keyframes clash-land {
+    from { translate: var(--from, -30%) 0; opacity: 0; }
+  }
+
+  @keyframes clash-stick {
+    from { scale: 2.4; opacity: 0; }
+  }
+
+  @keyframes clash-nudge {
+    0%, 70%, 100% { rotate: 14deg; }
+    76%, 88% { rotate: 4deg; }
+    82%, 94% { rotate: 22deg; }
+  }
+
+  @keyframes clash-jolt {
+    20% { transform: translate(-7px, 5px); }
+    40% { transform: translate(6px, -4px); }
+    60% { transform: translate(-4px, 2px); }
+    80% { transform: translate(2px, -1px); }
+  }
+}
+
+/* Manga: the same crash in ink. Screentone and speed lines on the halves (gone before they reach the name),
+   an inked seam (the stage's black shows between them), outlined words, and the crash lands on an impact star. */
+[data-mode="manga"] .flavour {
+  --rays: repeating-conic-gradient(from 2deg at 50% 43%, rgb(255 255 255 / 0.35) 0 1.4deg, transparent 1.4deg 4deg, rgb(0 0 0 / 0.14) 4deg 4.8deg, transparent 4.8deg 9deg);
+  --btn-edge: var(--night);
+  background: var(--night);
+}
+
+[data-mode="manga"] .flavour::before {
+  background: var(--halftone-dark), linear-gradient(transparent 30%, var(--b) 52%), var(--rays), var(--b);
+  translate: -0.25rem 0;
+}
+
+[data-mode="manga"] .flavour::after {
+  background: var(--halftone-dark), linear-gradient(transparent 30%, var(--a) 52%), var(--rays), var(--a);
+  translate: 0.25rem 0;
+}
+
+[data-mode="manga"] .flavour h3 span {
+  -webkit-text-stroke: 0.05em var(--edge-a, var(--night)); /* --edge-a, --edge-b: a light line for a dark name */
+  paint-order: stroke fill;
+  text-shadow: 0.035em 0.035em 0 var(--night);
+}
+
+[data-mode="manga"] .flavour h3 span:last-child {
+  -webkit-text-stroke-color: var(--edge-b, var(--night));
+}
+
+[data-mode="manga"] .line label img {
+  border-radius: 0;
+}
+
+/* The picker: every flavour in the shop under its product, like picking a fighter */
+.picker {
+  display: grid;
+  grid-template-columns: 4fr 2fr 3fr;
+  gap: clamp(1rem, 3vw, 3rem);
+  min-height: var(--strip);
+  padding: 1rem var(--gutter);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: repeat(var(--k), minmax(0, 1fr)); /* --k: how many flavours it comes in */
+  align-content: start;
+  gap: 0.8rem 0.5rem;
+}
+
+.line h3 {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  font: 900 1.1rem / 1.1 var(--display);
+  font-stretch: 125%;
+}
+
+.line h3 small {
+  color: rgb(255 255 255 / 0.75);
+  font: 600 0.75rem / 1.2 var(--body);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.line label {
+  position: relative;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.line input {
+  position: absolute;
+  opacity: 0;
+}
+
+.line label img {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 4.5rem;
+  margin-bottom: 0.45rem;
+  padding: 0.3rem;
+  border-radius: 0.75rem;
+  object-fit: contain;
+  transition:
+    translate 0.25s var(--ease),
+    box-shadow 0.25s var(--ease);
+}
+
+.line label small {
+  display: block;
+  color: var(--b);
+  font-size: inherit;
+}
+
+/* The two halves behind a small tub, here and in Sensei's plan */
+:is(.line label, .chat-pick) img {
+  background: linear-gradient(100deg, var(--b) 50%, var(--a) 50.5%);
+}
+
+.line label:hover img {
+  translate: 0 -3px;
+}
+
+.line :checked + img {
+  translate: 0 -3px;
+  box-shadow: 0 0 0 2px var(--night), 0 0 0 5px #fff;
+}
+
+.line :focus-visible + img {
+  outline: 3px solid #fff;
+  outline-offset: 7px;
+}
+
+/* Phones, tablets and small windows: the taste alone, as what the product does doesn't fit there */
+@media (max-width: 75rem), (max-height: 32rem) {
+  .taste {
+    font-size: 0;
+  }
+
+  .taste b {
+    font-size: min(1rem, 4.2vw);
+  }
+}
+
+/* The wide ones among them: a slimmer tub and smaller type, so the two never touch */
+@media (max-width: 75rem) and (min-aspect-ratio: 1/1) {
+  .clash {
+    --strip: 12rem; /* the tiles' names take more lines */
+  }
+
+  .crash {
+    --tub: min(23cqw, 60cqh);
+  }
+
+  .buy {
+    column-gap: 0.75rem;
+  }
+
+  .buy p {
+    font-size: 0.85rem;
+  }
+
+  .price {
+    font-size: 1.5rem;
+  }
+}
+
+/* Narrow ones: the type wraps more, so the fruit keeps higher */
+@media (max-width: 56.25rem) and (min-aspect-ratio: 1/1) {
+  .flavour {
+    --words: calc(var(--foot) + 9.1rem + var(--size) * 0.86 * var(--rows, 1));
+  }
+}
+
+/* Phones held sideways: the crash and the name fill the stage, so no fruit */
+@media (max-height: 32rem) and (min-aspect-ratio: 1/1) {
+  .crash {
+    --hit: 24cqh;
+  }
+
+  .bit {
+    display: none;
+  }
+}
+
+/* Upright screens: the crash on top, then the name in two bands of colour */
+@media (max-aspect-ratio: 1/1) {
+  .flavour {
+    --words: 0rem; /* under the crash here, not in front of it */
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    align-content: stretch;
+    height: clamp(33rem, calc(100svh - 5rem - var(--promo) - var(--strip)), 64rem);
+    padding: 0;
+  }
+
+  .crash {
+    --juice: max(240cqw, 300cqh);
+    --fall: calc(var(--juice) * 0.5625);
+    --hit: 40cqh;
+    --tub: min(56cqw, 61cqh);
+    position: relative;
+    grid-row: 1;
+  }
+
+  /* No further out than the screen's edge */
+  .bit:nth-of-type(4) { --x: max(var(--tub) * -0.84, -50cqw + var(--s) * 0.5); --y: -9cqh; }
+  .bit:nth-of-type(5) { --x: min(var(--tub) * 0.86, 50cqw - var(--s) * 0.5); --y: -5cqh; }
+  .bit:nth-of-type(6) { --x: max(var(--tub) * -0.86, -50cqw + var(--s) * 0.5); --y: 38cqh; }
+  .bit:nth-of-type(7) { --x: min(var(--tub) * 0.9, 50cqw - var(--s) * 0.5); --y: 40cqh; }
+
+  .flavour h3 {
+    display: block;
+    grid-column: 1;
+    font-size: min(calc((100vw - 2 * var(--gutter)) / var(--long, var(--w))), max(4.25rem, 10svh));
+    white-space: nowrap;
+  }
+
+  .flavour h3 > * {
+    display: block;
+    padding: 0.14em var(--gutter) 0.06em;
+    background: var(--b);
+  }
+
+  .flavour h3 small {
+    margin: 0;
+    padding-block: 0.7em 0;
+    font-size: 0.95rem;
+    line-height: 1;
+  }
+
+  .flavour h3 span:last-child,
+  .taste,
+  .buy {
+    background: var(--a);
+  }
+
+  .taste,
+  .buy {
+    margin: 0;
+    padding: 0.5rem var(--gutter) 0;
+    color: var(--on-a);
+  }
+
+  .taste b {
+    white-space: nowrap;
+  }
+
+  .buy {
+    padding-bottom: 1.1rem;
+  }
+
+  .buy p {
+    text-align: left;
+  }
+
+  .sound-toggle.is-over {
+    visibility: hidden;
+  }
+}
+
+/* Upright or narrow: the picker swipes sideways */
+@media (max-aspect-ratio: 1/1), (max-width: 48rem) {
+  .picker {
+    grid-template-columns: none;
+    grid-auto-columns: max-content;
+    grid-auto-flow: column;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-bottom: 4.5rem; /* the floating buttons rest here, clear of the tiles */
+  }
+
+  .line {
+    grid-template-columns: repeat(var(--k), 5.75rem);
+  }
 }
 
 /* Creatine: index.html holds both looks (see Modes).
@@ -3499,7 +3837,7 @@ html:has(.mode-dialog[open]) {
    AI Sensei chat: a launcher in the corner opens a popover chat (main.js
    runs the talk). Sensei signs with a red hanko stamp, 先生 (sensei); a
    question's choices are big photo tiles, and the plan shows the pick's own
-   carton.
+   tub.
    ========================================================================== */
 
 /* The stamp: Sensei's face on the launcher and in the chat's header */
@@ -3886,7 +4224,7 @@ body:has(.sound-toggle:not([hidden])) .hero-controls {
   font-weight: 600;
 }
 
-/* The pick: its carton beside its name and price, then why, then the button */
+/* The pick: its tub beside its name and price, then why, then the button */
 .chat-pick {
   display: grid;
   grid-template-columns: 6.5rem 1fr;
@@ -3903,19 +4241,18 @@ body:has(.sound-toggle:not([hidden])) .hero-controls {
   border-radius: 0;
 }
 
-.chat-pick .stage {
-  margin: 0;
+.chat-pick img {
+  width: 100%;
+  height: 6.5rem;
+  padding: 0.4rem;
   border-radius: 10px;
-}
-
-.chat-pick .stage .product {
-  --w: 44cqi;
+  object-fit: contain;
 }
 
 .chat-pick-name {
   font: 900 0.95rem / 1.1 var(--display);
   font-stretch: 125%;
-  overflow-wrap: break-word; /* whole words: MONOHYDRATE must not split */
+  overflow-wrap: break-word;
   text-transform: uppercase;
 }
 
@@ -4166,6 +4503,12 @@ body:has(.sound-toggle:not([hidden])) .hero-controls {
 
 [data-mode="manga"] .petals {
   display: block;
+  transition: opacity 0.3s;
+}
+
+/* None over the flavours: they would drift across the names */
+body:has(.clash:not(.is-away)) .petals {
+  opacity: 0;
 }
 
 /* Each petal sets its own --x position, --t fall time and --d start offset in the HTML */
@@ -4633,25 +4976,16 @@ body:has(.sound-toggle:not([hidden])) .hero-controls {
   }
 }
 
-@keyframes box-in {
+@keyframes tub-in {
   from {
-    --spin: -220deg;
     opacity: 0;
-    scale: 0.6;
-    translate: 0 -30%;
+    scale: 0.3;
   }
 }
 
 @keyframes float {
   to {
     translate: 0 -5%;
-  }
-}
-
-@keyframes float-shadow {
-  to {
-    opacity: 0.55;
-    scale: 0.8;
   }
 }
 

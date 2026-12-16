@@ -8,6 +8,14 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <!-- Test site: keep search engines out. Remove at launch. -->
   <meta name="robots" content="noindex">
+  <!-- What WhatsApp and others show with the link; the picture's address must be a full one -->
+  <meta property="og:title" content="RSW · Nine flavours">
+  <meta property="og:description" content="Two flavours crash. One tub comes out.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://sarjanpatel22.github.io/rsw-flavours/img/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
 
   <!-- Runs before first paint so the saved mode never flashes the wrong theme -->
   <script>
@@ -15,13 +23,19 @@
     try {
       document.documentElement.dataset.mode = localStorage.getItem('rsw-mode') || 'clean';
     } catch {}
+    // The Clean banner's pictures start loading here; they are lazy in the page, so Manga never loads them
+    if (document.documentElement.dataset.mode === 'clean') {
+      ['strawmango', 'passion-paradise-tub', 'blueberry-lemonade-tub', 'strawmango-tub'].forEach((name) => {
+        document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href: `img/flavours/clean/${name}.webp` }));
+      });
+    }
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- shortcut: Archivo Expanded + Montserrat stand in for the deck's paid Fit ExtraWide + Gotham; swap in if the brand licenses them.
        Anek Gujarati (also expanded) sets the Gujarati words; its Gujarati file only loads where they appear. -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Montserrat:wght@400;600;800&family=Anek+Gujarati:wdth,wght@75..125,400..800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,900&family=Montserrat:wght@400;600;800&family=Anek+Gujarati:wdth,wght@75..125,400..800&display=swap">
   <!-- Only the Japanese the page uses: sound effects (ドゴン), the box labels and Sensei's stamp (先生).
        check.py fails if a new letter is missing here, since a missing glyph falls back to another font, or to a box. -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&text=%E3%82%A2%E3%82%A4%E3%82%A6%E3%82%AA%E3%82%AD%E3%82%AF%E3%82%B3%E3%82%B4%E3%82%B7%E3%82%B9%E3%82%BB%E3%83%81%E3%83%83%E3%83%86%E3%83%88%E3%83%89%E3%83%8F%E3%83%90%E3%83%93%E3%83%97%E3%83%9C%E3%83%9F%E3%83%A5%E3%83%A7%E3%83%A9%E3%83%AA%E3%83%AC%E3%83%AD%E3%83%AF%E3%83%B3%E3%83%BC%E5%85%88%E7%94%9F%E3%83%9E%E3%82%AC&display=swap">
@@ -99,22 +113,17 @@
         <div class="hero-slides">
           <div class="slide is-active" role="group" aria-roledescription="slide" aria-label="1 of 3">
             <div class="slide-copy">
-              <p class="overline">New · Double Chocolate Whey</p>
+              <p class="overline">New · 9 flavours</p>
               <h1 class="display">Fuel your<br>real <span class="fire">Saiyan.</span></h1>
-              <p class="lede">Protein, creatine, hydration and pre-workout. Every batch lab-tested.</p>
+              <p class="lede">Hydration, creatine and clear yeast protein. Every batch lab-tested.</p>
               <p class="actions"><a class="btn" href="#lab">Shop now</a> <span>From ₹899</span></p>
             </div>
-            <!-- 3D boxes stand in for product photos until real packaging exists (see "Product boxes" in styles.css) -->
+            <!-- The tubs stand in for product photos until real packaging exists -->
             <div class="showcase" aria-hidden="true">
-              <div class="product" style="--c: var(--coal); --on: var(--cream); --kana: 'クレアチン'; --sub: 'Unflavoured · 250 g'; --fs: 1.25em">
-                <div class="box"><i class="front"><b>RSW</b><strong>Creatine</strong></i><i class="back"></i><i class="right"></i><i class="left"></i><i class="top"></i></div>
-              </div>
-              <div class="product" style="--c: var(--ember); --on: var(--coal); --kana: 'プレワークアウト'; --sub: 'Fruit Punch · 300 g'">
-                <div class="box"><i class="front"><b>RSW</b><strong>Pre</strong></i><i class="back"></i><i class="right"></i><i class="left"></i><i class="top"></i></div>
-              </div>
-              <div class="product" style="--c: var(--crimson); --on: var(--cream); --kana: 'プロテイン'; --sub: 'Double Chocolate · 1 kg'">
-                <div class="box"><i class="front"><b>RSW</b><strong>Whey</strong></i><i class="back"></i><i class="right"></i><i class="left"></i><i class="top"></i></div>
-              </div>
+              <img src="img/flavours/clean/strawmango.webp" alt="" width="1536" height="864" loading="lazy">
+              <img src="img/flavours/clean/passion-paradise-tub.webp" alt="" width="1000" height="946" loading="lazy">
+              <img src="img/flavours/clean/blueberry-lemonade-tub.webp" alt="" width="839" height="1000" loading="lazy">
+              <img src="img/flavours/clean/strawmango-tub.webp" alt="" width="724" height="1000" loading="lazy">
             </div>
           </div>
           <!-- Upright screens get an upright crop of each photo; --focus-wide and --focus-tall mark the person in each -->
@@ -124,10 +133,10 @@
               <img class="slide-photo" src="img/hero-rep.webp" srcset="img/hero-rep-1200.webp 1200w, img/hero-rep.webp 2000w" sizes="100vw" alt="" width="2000" height="1500" fetchpriority="low" style="--focus-wide: 56% 40%; --focus-tall: 50% 35%">
             </picture>
             <div class="slide-copy">
-              <p class="overline">Creatine Monohydrate · 250 g</p>
+              <p class="overline">Creajin creatine · 250 g</p>
               <h2 class="display">One more<br><span class="fire">rep.</span></h2>
-              <p class="lede">Helps your muscles recharge for heavy lifts and sprints. Unflavoured, mixes in water.</p>
-              <p class="actions"><a class="btn" href="#lab">Shop creatine</a> <span>₹999</span></p>
+              <p class="lede">Helps your muscles recharge for heavy lifts and sprints. In Jamaican Passion Paradise.</p>
+              <p class="actions"><a class="btn" href="#lab" data-flavour="passion-paradise">Shop Creajin</a> <span>₹999</span></p>
             </div>
           </div>
           <div class="slide" role="group" aria-roledescription="slide" aria-label="3 of 3">
@@ -155,7 +164,7 @@
         <div class="hero-copy">
           <p class="overline">Real Saiyan Wellness · <span lang="gu">અમદાવાદ</span></p>
           <h1 class="display">Fuel your<br>real <span class="fire">Saiyan.</span></h1>
-          <p class="lede">Hydration. Protein. Creatine. Pre-Workout. Science-backed fuel for people who train like it's their arc.</p>
+          <p class="lede">Hydration. Protein. Creatine. Science-backed fuel for people who train like it's their arc.</p>
           <a class="btn" href="#lab">Explore the Lab</a>
         </div>
         <p class="power" aria-hidden="true">
@@ -299,70 +308,89 @@
 
     <section class="section" id="lab">
       <p class="chapter" data-anim="scramble"><span class="clean-only">The Lab</span><span class="manga-only">Chapter 03</span></p>
-      <h2 class="h1 reveal" data-anim="letters"><span class="clean-only">Shop all</span><span class="manga-only">The Lab</span></h2>
-      <p class="lede reveal">Every formula explained like a manga, not a manual.</p>
-      <!-- placeholder: flavours, sizes and prices are samples -->
-      <ul class="products" data-anim="cards">
-        <li class="panel reveal featured" style="--c: var(--crimson); --on: var(--cream); --kana: 'プロテイン'; --sub: 'Double Chocolate · 1 kg'; --stage: var(--coal)">
-          <div class="stage" aria-hidden="true" data-name="Whey" data-cursor="Drag">
-            <div class="product">
-              <div class="box"><i class="front"><b>RSW</b><strong>Whey</strong></i><i class="back"></i><i class="right"></i><i class="left"></i><i class="top"></i></div>
-            </div>
+      <h2 class="h1 reveal" data-anim="letters"><span class="clean-only">Pick your flavour</span><span class="manga-only">Flavour clash</span></h2>
+      <p class="lede reveal">Two flavours crash. One tub comes out.</p>
+      <!-- Every flavour is a clash between its two halves: one juice pours in from each side (--a left, --b right) and
+           they crash behind the tub. One flavour shows at a time; the tiles under it pick which, and main.js draws it.
+           placeholder: sizes and prices are samples, and the tubs are our mock-ups until the real packs exist. -->
+      <div class="clash">
+        <ul class="flavours">
+          <li class="flavour" id="masala-pineapple" style="--a: #d3170f; --b: #ffc60a; --w: 4.08; --rows: 1.45">
+            <div class="crash"></div>
+            <h3><small>Indian</small> <span>Masala</span> <span>Pineapple</span></h3>
+            <p class="taste"><b>Ripe pineapple, red masala kick.</b> Electrolytes to keep you sharp through long, sweaty sessions.</p>
+            <div class="buy"><p><b>Hydrazen</b> Hydration drink · 30 servings</p><b class="price">₹899</b><button class="btn add" type="button">Add to cart</button></div>
+          </li>
+          <li class="flavour" id="melon-soda" style="--a: #07803c; --b: #fff3d6; --w: 2.62; --rows: 1.3">
+            <div class="crash"></div>
+            <h3><small>Tokyo</small> <span>Melon</span> <span>Soda</span></h3>
+            <p class="taste"><b>Fizzy green melon, Tokyo café style.</b> Electrolytes to keep you sharp through long, sweaty sessions.</p>
+            <div class="buy"><p><b>Hydrazen</b> Hydration drink · 30 servings</p><b class="price">₹899</b><button class="btn add" type="button">Add to cart</button></div>
+          </li>
+          <li class="flavour" id="strawmango" style="--a: #cb0926; --b: #ffb71a; --w: 2.83">
+            <div class="crash"></div>
+            <h3><span>Straw</span><span>mango</span></h3>
+            <p class="taste"><b>Strawberry hits first. Mango finishes.</b> Electrolytes to keep you sharp through long, sweaty sessions.</p>
+            <div class="buy"><p><b>Hydrazen</b> Hydration drink · 30 servings</p><b class="price">₹899</b><button class="btn add" type="button">Add to cart</button></div>
+          </li>
+          <li class="flavour" id="peach-currant" style="--a: #ff9a5e; --b: #2b0d42; --w: 4.6; --rows: 2; --long: 6.2; --on-a: var(--night); --on-b: #fff; --edge-b: var(--ink)">
+            <div class="crash"></div>
+            <h3><span>Peach Lychee</span> <span>Black Currant</span></h3>
+            <p class="taste"><b>Soft peach first, dark currant after.</b> Electrolytes to keep you sharp through long, sweaty sessions.</p>
+            <div class="buy"><p><b>Hydrazen</b> Hydration drink · 30 servings</p><b class="price">₹899</b><button class="btn add" type="button">Add to cart</button></div>
+          </li>
+          <li class="flavour" id="passion-paradise" style="--a: #5b1580; --b: #ffc21f; --w: 3.69; --rows: 1.4; --edge-a: var(--ink)">
+            <div class="crash"></div>
+            <h3><small>Jamaican</small> <span>Passion</span> <span>Paradise</span></h3>
+            <p class="taste"><b>Sharp passion fruit, pure island sun.</b> Powers short, explosive efforts like heavy lifts and sprints.</p>
+            <div class="buy"><p><b>Creajin</b> Creatine · 250 g</p><b class="price">₹999</b><button class="btn add" type="button">Add to cart</button></div>
+          </li>
+          <li class="flavour" id="raspberry-yuzu" style="--a: #cf0f4e; --b: #ffe02e; --w: 4.4">
+            <div class="crash"></div>
+            <h3><span>Raspberry</span> <span>Yuzu</span></h3>
+            <p class="taste"><b>Red raspberry against Japanese citrus.</b> Powers short, explosive efforts like heavy lifts and sprints.</p>
+            <div class="buy"><p><b>Creajin</b> Creatine</p><button class="btn" type="button" disabled>Next drop</button></div>
+          </li>
+          <li class="flavour" id="coffee-hazelnut" style="--a: #2d160b; --b: #dca266; --w: 3.87; --edge-a: var(--ink)">
+            <div class="crash"></div>
+            <h3><span>Coffee</span> <span>Hazelnut</span></h3>
+            <p class="taste"><b>Cold coffee with roasted hazelnut.</b> Helps your muscles repair and grow after training.</p>
+            <div class="buy"><p><b>Projuzz</b> Clear yeast protein · 1 kg</p><b class="price">₹2,499</b><button class="btn add" type="button">Add to cart</button></div>
+          </li>
+          <li class="flavour" id="strawberry-lychee" style="--a: #d90f2c; --b: #ffe1de; --w: 5.09">
+            <div class="crash"></div>
+            <h3><span>Strawberry</span> <span>Lychee</span></h3>
+            <p class="taste"><b>Sweet strawberry, clean lychee finish.</b> Helps your muscles repair and grow after training.</p>
+            <div class="buy"><p><b>Projuzz</b> Clear yeast protein · 1 kg</p><b class="price">₹2,499</b><button class="btn add" type="button">Add to cart</button></div>
+          </li>
+          <li class="flavour" id="blueberry-lemonade" style="--a: #22329b; --b: #ffe12e; --w: 4.27; --edge-a: var(--ink)">
+            <div class="crash"></div>
+            <h3><span>Blueberry</span> <span>Lemonade</span></h3>
+            <p class="taste"><b>Blueberry up front, sour lemon behind.</b> Helps your muscles repair and grow after training.</p>
+            <div class="buy"><p><b>Projuzz</b> Clear yeast protein · 1 kg</p><b class="price">₹2,499</b><button class="btn add" type="button">Add to cart</button></div>
+          </li>
+        </ul>
+        <div class="picker" role="radiogroup" aria-label="Flavour">
+          <div class="line" data-tag="Hydration" style="--k: 4">
+            <h3>Hydrazen <small>Hydration drink</small></h3>
+            <label style="--a: #d3170f; --b: #ffc60a"><input type="radio" name="flavour" value="masala-pineapple" checked><img src="img/flavours/clean/masala-pineapple-mini.webp" alt="" loading="lazy"><span>Indian Masala Pineapple</span></label>
+            <label style="--a: #07803c; --b: #fff3d6"><input type="radio" name="flavour" value="melon-soda"><img src="img/flavours/clean/melon-soda-mini.webp" alt="" loading="lazy"><span>Tokyo Melon Soda</span></label>
+            <label style="--a: #cb0926; --b: #ffb71a"><input type="radio" name="flavour" value="strawmango"><img src="img/flavours/clean/strawmango-mini.webp" alt="" loading="lazy"><span>Strawmango</span></label>
+            <label style="--a: #ff9a5e; --b: #2b0d42"><input type="radio" name="flavour" value="peach-currant"><img src="img/flavours/clean/peach-currant-mini.webp" alt="" loading="lazy"><span>Peach Lychee Black Currant</span></label>
           </div>
-          <span class="tag">Protein</span>
-          <h3>Whey Protein</h3>
-          <p class="meta">Double Chocolate · 1 kg</p>
-          <p>Helps your muscles repair and grow after training.</p>
-          <div class="buy"><span>₹2,499</span><button class="btn add" type="button">Add to cart</button></div>
-        </li>
-        <li class="panel reveal" style="--c: var(--cream); --on: var(--crimson); --kana: 'ハイドレーション'; --sub: 'Lemon Lime · 30 sachets'; --fs: 1.4em; --stage: var(--crimson)">
-          <div class="stage" aria-hidden="true" data-name="Hydrate" data-cursor="Drag">
-            <div class="product">
-              <div class="box"><i class="front"><b>RSW</b><strong>Hydrate</strong></i><i class="back"></i><i class="right"></i><i class="left"></i><i class="top"></i></div>
-            </div>
+          <div class="line" data-tag="Creatine" style="--k: 2">
+            <h3>Creajin <small>Creatine</small></h3>
+            <label style="--a: #5b1580; --b: #ffc21f"><input type="radio" name="flavour" value="passion-paradise"><img src="img/flavours/clean/passion-paradise-mini.webp" alt="" loading="lazy"><span>Jamaican Passion Paradise</span></label>
+            <label style="--a: #cf0f4e; --b: #ffe02e"><input type="radio" name="flavour" value="raspberry-yuzu"><img src="img/flavours/clean/raspberry-yuzu-mini.webp" alt="" loading="lazy"><span>Raspberry Yuzu <small>Next drop</small></span></label>
           </div>
-          <span class="tag">Hydration</span>
-          <h3>Hydration Drink</h3>
-          <p class="meta">Lemon Lime · 30 sachets</p>
-          <p>Electrolytes to keep you sharp through long, sweaty sessions.</p>
-          <div class="buy"><span>₹899</span><button class="btn add" type="button">Add to cart</button></div>
-        </li>
-        <li class="panel reveal" style="--c: var(--coal); --on: var(--cream); --kana: 'クレアチン'; --sub: 'Unflavoured · 250 g'; --fs: 1.25em; --stage: var(--ember)">
-          <div class="stage" aria-hidden="true" data-name="Creatine" data-cursor="Drag">
-            <div class="product">
-              <div class="box"><i class="front"><b>RSW</b><strong>Creatine</strong></i><i class="back"></i><i class="right"></i><i class="left"></i><i class="top"></i></div>
-            </div>
+          <div class="line" data-tag="Protein" style="--k: 3">
+            <h3>Projuzz <small>Clear yeast protein</small></h3>
+            <label style="--a: #2d160b; --b: #dca266"><input type="radio" name="flavour" value="coffee-hazelnut"><img src="img/flavours/clean/coffee-hazelnut-mini.webp" alt="" loading="lazy"><span>Coffee Hazelnut</span></label>
+            <label style="--a: #d90f2c; --b: #ffe1de"><input type="radio" name="flavour" value="strawberry-lychee"><img src="img/flavours/clean/strawberry-lychee-mini.webp" alt="" loading="lazy"><span>Strawberry Lychee</span></label>
+            <label style="--a: #22329b; --b: #ffe12e"><input type="radio" name="flavour" value="blueberry-lemonade"><img src="img/flavours/clean/blueberry-lemonade-mini.webp" alt="" loading="lazy"><span>Blueberry Lemonade</span></label>
           </div>
-          <span class="tag">Creatine</span>
-          <h3>Creatine Monohydrate</h3>
-          <p class="meta">Unflavoured · 250 g</p>
-          <p>Powers short, explosive efforts like heavy lifts and sprints.</p>
-          <div class="buy"><span>₹999</span><button class="btn add" type="button">Add to cart</button></div>
-        </li>
-        <li class="panel reveal" style="--c: var(--ember); --on: var(--coal); --kana: 'プレワークアウト'; --sub: 'Fruit Punch · 300 g'; --stage: var(--coal)">
-          <div class="stage" aria-hidden="true" data-name="Pre" data-cursor="Drag">
-            <div class="product">
-              <div class="box"><i class="front"><b>RSW</b><strong>Pre</strong></i><i class="back"></i><i class="right"></i><i class="left"></i><i class="top"></i></div>
-            </div>
-          </div>
-          <span class="tag">Pre-Workout</span>
-          <h3>Pre-Workout</h3>
-          <p class="meta">Fruit Punch · 300 g</p>
-          <p>Energy and focus before you step in.</p>
-          <div class="buy"><span>₹1,499</span><button class="btn add" type="button">Add to cart</button></div>
-        </li>
-        <li class="panel reveal future manga-only" style="--on: var(--accent-text); --kana: 'ミステリー'">
-          <div class="stage" aria-hidden="true">
-            <div class="product">
-              <div class="box ghost"><i class="front"><strong>?</strong></i><i class="back"></i><i class="right"></i><i class="left"></i><i class="top"></i></div>
-            </div>
-          </div>
-          <span class="tag">Next</span>
-          <h3>Future drops</h3>
-          <p class="meta">Classified</p>
-          <p>More fuel is being forged.</p>
-        </li>
-      </ul>
+        </div>
+      </div>
 
       <!-- Manga: three comic panels; each slams in as it scrolls into view and its ATP gauge
            plays from --from to --to -->
@@ -541,23 +569,18 @@
       <h2 class="h1" id="world-lab-title" data-anim="letters">The Lab</h2>
       <p>Products and science. Every RSW formula is explained in comic panels, not a lab manual, so you know what you take and why.</p>
       <ul data-anim="cards">
-        <li>Protein, creatine, hydration and pre-workout</li>
+        <li>Hydration, creatine and clear yeast protein</li>
         <li>A comic explainer for every product</li>
         <li>A lab report for every batch</li>
       </ul>
       <a href="#lab">Shop the Lab →</a>
     </div>
-    <div class="world-photo world-cartons" aria-hidden="true">
+    <div class="world-photo world-tubs" aria-hidden="true">
       <div class="showcase">
-        <div class="product" style="--c: var(--coal); --on: var(--cream); --kana: 'クレアチン'; --sub: 'Unflavoured · 250 g'; --fs: 1.25em">
-          <div class="box"><i class="front"><b>RSW</b><strong>Creatine</strong></i><i class="back"></i><i class="right"></i><i class="left"></i><i class="top"></i></div>
-        </div>
-        <div class="product" style="--c: var(--ember); --on: var(--coal); --kana: 'プレワークアウト'; --sub: 'Fruit Punch · 300 g'">
-          <div class="box"><i class="front"><b>RSW</b><strong>Pre</strong></i><i class="back"></i><i class="right"></i><i class="left"></i><i class="top"></i></div>
-        </div>
-        <div class="product" style="--c: var(--crimson); --on: var(--cream); --kana: 'プロテイン'; --sub: 'Double Chocolate · 1 kg'">
-          <div class="box"><i class="front"><b>RSW</b><strong>Whey</strong></i><i class="back"></i><i class="right"></i><i class="left"></i><i class="top"></i></div>
-        </div>
+        <img src="img/flavours/clean/strawmango.webp" alt="" width="1536" height="864" loading="lazy">
+        <img src="img/flavours/clean/passion-paradise-tub.webp" alt="" width="1000" height="946" loading="lazy">
+        <img src="img/flavours/clean/blueberry-lemonade-tub.webp" alt="" width="839" height="1000" loading="lazy">
+        <img src="img/flavours/clean/strawmango-tub.webp" alt="" width="724" height="1000" loading="lazy">
       </div>
     </div>
     <button class="world-close" type="button" aria-label="Back to the universe">×</button>

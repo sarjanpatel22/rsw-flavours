@@ -1,8 +1,8 @@
 """Smoke test for the RSW site: python3 check.py [screenshot_dir]
 
-Drives headless Chromium through the mode popup and switch, Clean's shop, cart, slider, the universe orbit
+Drives headless Chromium through the mode popup and switch, the shop's flavours, cart, slider, the universe orbit
 (drift, drag, swipe, Tab) and the worlds its planets open, scroll effects, the spin-the-plate game, Manga's power-up hero and comic
-strip, smooth scrolling, product boxes, Gujarati font, phone menu and the AI Sensei chat, and checks there is no
+strip, smooth scrolling, Gujarati font, phone menu and the AI Sensei chat, and checks there is no
 sideways scrolling on a small phone.
 """
 import pathlib
@@ -27,6 +27,12 @@ subset = urllib.parse.unquote(re.search(r"family=Dela\+Gothic\+One&text=([^\"&]+
 missing = sorted({ch for ch in source if "\u3040" <= ch <= "\u30ff" or "\u4e00" <= ch <= "\u9fff"} - set(subset))
 assert not missing, f"Japanese missing from the Dela Gothic One subset in index.html: {''.join(missing)}"
 shots = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
+
+# main.js names each flavour's pictures after its id, so every one must be there, photographed and inked
+flavours = re.findall(r'class="flavour" id="([\w-]+)"', source)
+gone = [f"{mode}/{name}{part}.webp" for mode in ("clean", "manga") for name in flavours for part in ("", "-tub", "-mini", "-1", "-2", "-3", "-4")
+        if not (site / "img/flavours" / mode / f"{name}{part}.webp").exists()]
+assert len(flavours) == 9 and not gone, f"{len(flavours)} flavours; pictures missing: {gone}"
 
 opts = webdriver.ChromeOptions()
 opts.add_argument("--headless=new")
@@ -162,23 +168,47 @@ try:
     assert "2 items" in driver.find_element(By.CSS_SELECTOR, "#cart").text, "cart panel should list 2 items"
     js("document.querySelector('#cart').hidePopover()")
 
-    # Clean's shop: dragging a carton with the mouse turns it; let go, it swings back
-    stage = driver.find_element(By.CSS_SELECTOR, ".products .stage")
-    spin_of = lambda: float(js("return getComputedStyle(document.querySelector('.products .product')).getPropertyValue('--spin')").removesuffix("deg"))
-    js("arguments[0].scrollIntoView({block: 'center'})", stage)
-    time.sleep(2)  # the cards and boxes play their entrances
-    rest = spin_of()
-    ActionChains(driver).move_to_element(stage).click_and_hold().move_by_offset(150, 0).perform()
-    held = spin_of()
-    ActionChains(driver).release().perform()
-    time.sleep(1.5)
-    assert held - rest > 60, f"dragging the carton did not turn it ({rest} -> {held})"
-    assert abs(spin_of() - rest) < 1, "the carton did not swing back when let go"
+    # The shop: one flavour on the stage, the next with a tap on the tub, a tile, an arrow key or a link to it
+    on_stage = lambda: js("return [...document.querySelectorAll('.flavour')].filter((f) => getComputedStyle(f).visibility === 'visible').map((f) => f.id)")
+    ticked = lambda: js("return document.querySelector('[name=flavour]:checked').value")
+
+    def now_on_stage(name, how):
+        time.sleep(2)  # its pictures load, then the crash plays
+        assert on_stage() == [name] == [ticked()], f"{how} should put {name} on the stage, got {on_stage()} with {ticked()} ticked"
+        blank = js("return [...document.querySelectorAll('.is-on img')].filter((i) => !i.naturalWidth).map((i) => i.src)")
+        assert not blank, f"{name} has pictures that don't load: {blank}"
+
+    js("document.querySelector('.flavours').scrollIntoView({block: 'center', behavior: 'instant'})")
+    now_on_stage(flavours[0], "scrolling to the shop")
+    driver.find_element(By.CSS_SELECTOR, ".is-on .tub").click()
+    now_on_stage(flavours[1], "a tap on the tub")
+    driver.find_element(By.CSS_SELECTOR, "label:has([value=strawberry-lychee])").click()
+    now_on_stage("strawberry-lychee", "its tile")
+    js("document.activeElement.blur(); document.querySelector('[value=strawberry-lychee]').focus({preventScroll: true})")
+    ActionChains(driver).send_keys(Keys.ARROW_RIGHT).perform()
+    now_on_stage("blueberry-lemonade", "the right arrow key")
+    js("document.querySelector('.is-on .tub').click(); document.querySelector('.is-on .tub').click()")
+    now_on_stage(flavours[1], "two quick taps on the last one's tub")
+    js("document.querySelector('.slide [data-flavour]').click()")
+    now_on_stage("passion-paradise", "the hero's Creajin link")
+    # The keyboard moves with the tub from flavour to flavour, and a held key plays one crash, not a strobe of them
+    js("document.querySelector('.is-on .tub').focus({preventScroll: true})")
+    for name in ("raspberry-yuzu", "coffee-hazelnut"):
+        ActionChains(driver).send_keys(Keys.ENTER).perform()
+        now_on_stage(name, "Enter on the tub")
+        assert name.split("-")[0] in js("return document.activeElement.getAttribute('aria-label') || ''").lower(), f"the keyboard should be on {name}'s tub"
+    js("document.querySelector('[value=coffee-hazelnut]').focus({preventScroll: true})")
+    for _ in range(5):
+        driver.execute_cdp_cmd("Input.dispatchKeyEvent", {"type": "keyDown", "key": "ArrowRight", "code": "ArrowRight", "windowsVirtualKeyCode": 39, "autoRepeat": True})
+    driver.execute_cdp_cmd("Input.dispatchKeyEvent", {"type": "keyUp", "key": "ArrowRight", "code": "ArrowRight", "windowsVirtualKeyCode": 39})
+    now_on_stage("coffee-hazelnut", "a held arrow key")
+    soon = js("return [...document.querySelectorAll('.flavour')].filter((f) => !f.querySelector('.add')).map((f) => [f.id, f.querySelector('.btn').disabled, !!f.querySelector('.price')])")
+    assert soon == [["raspberry-yuzu", True, False]], f"only Raspberry Yuzu is still to come, without a price to pay yet: {soon}"
 
     # Clean: nothing follows the scroll position; each entrance plays once, the first time it comes into view
     vh = js("return innerHeight")
     assert js("return document.documentElement.classList.contains('lenis')"), "Lenis smooth scrolling not running"
-    assert js("return document.querySelectorAll('.box').length") == 11, "expected 3 banner boxes, 5 card boxes and 3 in the Lab's world"
+    assert js("return [...document.querySelectorAll('.slide .showcase img')].filter((i) => i.naturalWidth).length") == 4, "the banner should show three tubs in front of a crash"
 
     def jump(y):
         js(f"scrollTo({{top: {y}, behavior: 'instant'}})")
@@ -252,7 +282,7 @@ try:
                 const g = document.getElementById(arguments[0]);
                 g.showModal();  // straight to how it ends up: words risen, no circle growing
                 [g, ...g.querySelectorAll('[data-anim]')].forEach((el) => el.classList.add('is-in'));
-                g.getAnimations({ subtree: true }).forEach((a) => a.effect.getComputedTiming().endTime < Infinity && a.finish());  // the cartons float for ever
+                g.getAnimations({ subtree: true }).forEach((a) => a.effect.getComputedTiming().endTime < Infinity && a.finish());  // the tubs float for ever
                 const shown = [...g.querySelector('.world-copy').children].filter(c => c.checkVisibility());
                 const words = shown.map(box);
                 const x = g.querySelector('.world-close').getBoundingClientRect();
@@ -500,14 +530,6 @@ try:
         stuck = js("""return [...document.querySelectorAll('.reveal.is-in, [data-anim].is-in, [data-anim~=cards].is-in > *, [data-anim~=deal].is-in > *')]
             .filter((el) => el.checkVisibility() && getComputedStyle(el).opacity === '0').map((el) => el.tagName + '.' + el.className)""")
         assert not stuck, f"{label}: played its entrance but still invisible: {stuck}"
-        # Firefox (on a GPU) draws a 3D carton in loose pieces when any parent is turned
-        tilted = js("""return [...document.querySelectorAll('.box')].filter((box) => {
-            for (let el = box.parentElement; el; el = el.parentElement) {
-              const cs = getComputedStyle(el), m = new DOMMatrix(cs.transform === 'none' ? undefined : cs.transform);
-              if (cs.rotate !== 'none' || m.b || m.c) return true;
-            }
-          }).map((box) => box.textContent)""")
-        assert not tilted, f"{label}: cartons inside a tilted parent: {tilted}"
 
     nothing_stuck("Clean")
 
@@ -600,7 +622,60 @@ try:
     assert not menu.is_displayed(), "menu stayed open after picking a link"
     lab_top = js("return document.querySelector('#lab').getBoundingClientRect().top")
     assert 0 <= lab_top < 120, f"The Lab link landed {lab_top}px from the top"
-    assert js("const p = document.querySelector('.products'); return p.scrollWidth > p.clientWidth"), "phone product cards should swipe"
+    assert js("const p = document.querySelector('.picker'); return p.scrollWidth > p.clientWidth"), "the flavours' tiles should swipe on a phone"
+
+    # A sideways swipe on the stage brings the next flavour
+    js("document.querySelector('.flavours').scrollIntoView({block: 'center', behavior: 'instant'})")
+    time.sleep(1)
+    before = flavours.index(ticked())
+    for kind, x in (("touchStart", 300), ("touchMove", 220), ("touchMove", 120), ("touchEnd", None)):
+        driver.execute_cdp_cmd("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [] if x is None else [{"x": x, "y": 400}]})
+    now_on_stage(flavours[(before + 1) % 9], "a swipe to the left")
+    # Two fingers are a pinch to look closer, not a swipe
+    for kind, xs in (("touchStart", (160, 230)), ("touchMove", (120, 270)), ("touchMove", (60, 330)), ("touchEnd", ())):
+        driver.execute_cdp_cmd("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": 400, "id": i} for i, x in enumerate(xs)]})
+    driver.execute_cdp_cmd("Emulation.setPageScaleFactor", {"pageScaleFactor": 1})
+    now_on_stage(flavours[(before + 1) % 9], "a pinch, which leaves things as they are,")
+    # The music switch makes way for the tiles' names, and only for them
+    if js("return Boolean(document.querySelector('.music'))"):
+        for block, shown in (("end", False), ("start", True)):
+            js("document.querySelector(arguments[1]).scrollIntoView({block: arguments[0], behavior: 'instant'})", block, ".picker" if block == "end" else "#lab")
+            time.sleep(0.5)
+            assert switch.is_displayed() == shown, f"the music switch should be {'back' if shown else 'out of the way'} with the {'title' if shown else 'tiles'} in view"
+    # A pick just before switching mode: the stage follows the ticked tile, which stays in sight in its row
+    for _ in range(2):
+        js("document.querySelector('[value=blueberry-lemonade]').click(); document.querySelector('.mode-switch').click()")
+        now_on_stage("blueberry-lemonade", "a pick just before switching mode")
+        left, right = js("const r = document.querySelector('[value=blueberry-lemonade]').parentElement.getBoundingClientRect(); return [r.left, r.right]")
+        assert 0 <= left and right <= 390, f"switching mode should keep the ticked tile in sight, it's at {left:.0f} to {right:.0f}"
+    assert mode() == "clean"
+
+    # No picture over any words, on any screen: the fruit and the tub keep off the name, and the name off the tub
+    for w, h in ((320, 568), (360, 640), (390, 844), (414, 896), (768, 1024), (740, 360), (844, 390), (900, 700), (1024, 768), (1366, 640), (1440, 900), (1920, 1080), (2560, 1300)):
+        driver.set_window_size(w, h)
+        tight = js("""const names = [...document.querySelectorAll('.line label span')].map((s) => { const r = document.createRange(); r.selectNodeContents(s); return r.getBoundingClientRect(); });
+            return names.slice(1).filter((n, i) => n.left < names[i].right).length""")
+        assert not tight, f"{w}x{h}: {tight} tile names run into the one before"
+        for name in flavours:
+            js("document.querySelector(`[value=${arguments[0]}]`).click()", name)
+            time.sleep(0.5)
+            over = js("""const on = document.getElementById(arguments[0]);
+                on.getAnimations({subtree: true}).forEach((a) => a.cancel());
+                const box = (e) => {
+                  const r = document.createRange(); r.selectNodeContents(e);
+                  const b = (e.matches('img, button') ? e : r).getBoundingClientRect();
+                  const air = e.closest('h3') ? parseFloat(getComputedStyle(e).fontSize) * 0.19 : 0; // above and below the capitals
+                  return new DOMRect(b.x, b.y + air, b.width, b.height - 2 * air);
+                };
+                const words = [...on.querySelectorAll('h3 > *, .taste b, .buy p, .price, .btn')], off = [];
+                for (const a of [...on.querySelectorAll('.tub, .bit')]) for (const b of words) {
+                  const p = box(a), q = box(b), x = Math.min(p.right, q.right) - Math.max(p.left, q.left), y = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+                  if (x > p.width * 0.08 && y > p.height * 0.08) off.push(`${a.className} over ${b.textContent.trim()} by ${x | 0}x${y | 0}px`);
+                }
+                for (const b of words) { const q = box(b); if (q.left < 0 || q.right > document.documentElement.clientWidth) off.push(`${b.textContent.trim()} runs off the screen`); }
+                return off""", name)
+            assert not over, f"{name} at {w}x{h}: {over}"
+    driver.set_window_size(390, 844)
 
     # The bar fits every phone, down to a folding phone's 280px outer screen
     for w in (280, 320, 360, 375):
@@ -697,7 +772,7 @@ try:
             assert min(room) >= 0, f"on a sideways phone the hero's words should fit between the bar and the bottom, room {room}"
     driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
 
-    # AI Sensei chat: the launcher keeps off the hero and the footer; the chat asks the brief's three
+    # AI Sensei chat: the launcher keeps off the hero, the flavours and the footer; the chat asks the brief's three
     # questions, reads typed answers (Hinglish too), asks again rather than guess at a "no", builds a plan
     # whose pick goes in the cart, and answers shop questions with the page's own prices
     driver.set_window_size(1440, 900)
@@ -709,12 +784,13 @@ try:
     assert not launcher.is_displayed(), "the Sensei launcher should keep off the hero"
     driver.find_element(By.CSS_SELECTOR, '.nav-links a[href="#lab"]').click()
     time.sleep(2)
-    assert launcher.is_displayed(), "after the Shop link, the Sensei launcher should show over the shop"
+    assert not launcher.is_displayed(), "the Sensei launcher should keep off the flavours: it would cover the last tiles"
     jump(js("return document.querySelector('.footer').getBoundingClientRect().top + scrollY"))
     time.sleep(0.5)
     assert not launcher.is_displayed(), "the Sensei launcher should keep off the footer and its contact links"
-    jump(js("return document.querySelector('#lab').getBoundingClientRect().top + scrollY"))
+    jump(js("return document.querySelector('.clash').getBoundingClientRect().bottom + scrollY"))
     time.sleep(0.5)
+    assert launcher.is_displayed(), "the Sensei launcher should be back once the flavours are passed"
     launcher.click()
     chat_open = lambda: js("return document.querySelector('#chat').matches(':popover-open')")
     picks = lambda: js("return [...document.querySelectorAll('.chat-picks button')].map((b) => b.textContent)")
@@ -733,21 +809,31 @@ try:
         time.sleep(1)
     plan = js("""const p = document.querySelector('.chat-plan'), name = p.querySelector('.chat-pick-name');
         return [p.querySelector('.chat-for').textContent, [name.textContent, name.nextElementSibling.textContent],
-          p.querySelector('.chat-pick .box').getBoundingClientRect().width, document.querySelector('#chat').dataset.step]""")
+          p.querySelector('.chat-pick img').getBoundingClientRect().width, document.querySelector('#chat').dataset.step]""")
     assert plan[0] == "Build muscle · Non-vegetarian · Home", f"the plan should be for the answers given, got {plan[0]}"
-    assert plan[1] == ["Creatine Monohydrate", "₹999"], f"the plan should pick creatine, got {plan[1]}"
-    assert plan[2] > 0 and plan[3] == "3", f"the pick should show its carton ({plan[2]}px) and the steps be full ({plan[3]})"
+    assert plan[1] == ["Creajin", "₹999"], f"the plan should pick creatine, got {plan[1]}"
+    assert plan[2] > 0 and plan[3] == "3", f"the pick should show its tub ({plan[2]}px) and the steps be full ({plan[3]})"
     driver.find_element(By.CSS_SELECTOR, ".chat-plan .add").click()
     assert driver.find_element(By.CSS_SELECTOR, ".cart-count").text == "1", "Sensei's pick should go in the cart"
     box.send_keys("price kitna hai?", Keys.ENTER)
     time.sleep(1)
-    assert "Whey Protein ₹2,499" in said(), f"Sensei should quote the shop's prices, said: {said()}"
+    assert "Projuzz ₹2,499" in said(), f"Sensei should quote the shop's prices, said: {said()}"
+    box.send_keys("creajin ka flavour?", Keys.ENTER)
+    time.sleep(1)
+    assert "Passion Paradise" in said() and "Yuzu" not in said(), f"Sensei should name the flavours that are out, said: {said()}"
+    box.send_keys("strawberry litchi hai?", Keys.ENTER)
+    time.sleep(1)
+    assert "Strawberry Lychee" in said() and "next drop: Raspberry Yuzu." in said(), f"Sensei should know the flavours by name, said: {said()}"
+    box.send_keys("whey hai?", Keys.ENTER)
+    time.sleep(1)
+    assert "clear yeast protein" in said(), f"asked for whey, Sensei should say what Projuzz is, said: {said()}"
     box.send_keys(Keys.ESCAPE)
     assert not chat_open(), "Escape should close the chat"
     # The AI Sensei card opens the same chat
     js("arguments[0].click()", driver.find_element(By.CSS_SELECTOR, "#sensei .btn"))
     assert chat_open(), "the AI Sensei card should open the chat"
-    js("document.querySelector('#chat').hidePopover()")
+    driver.find_elements(By.CSS_SELECTOR, ".from-sensei a")[-1].click()
+    assert not chat_open() and ticked() == "coffee-hazelnut", f"Sensei's link should close the chat and open its product, got {ticked()}"
     # Typed answers are read by keywords tried in order ("non veg" isn't veg, "gain weight" isn't losing it);
     # a "no" in the answer means ask again rather than guess. Picks are preset so any plan can be built.
     cases = [(0, "I want to lose weight", "lose"), (0, "gain weight", "muscle"), (0, "weight kam karna hai", "lose"),

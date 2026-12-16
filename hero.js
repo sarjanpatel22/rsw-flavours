@@ -92,11 +92,11 @@
     g.fillStyle = css('--cream');
     g.fillRect(0, h - 160, w, 66);
     // The flavour on the stripe, front and back; the back copies at 0 and w meet across the seam
-    for (const x of [0, 0.5, 1]) text(g, 'DOUBLE CHOCOLATE · 1 KG', w * x, h - 126, '800 34px Montserrat', css('--crimson'), '6px');
+    for (const x of [0, 0.5, 1]) text(g, 'STRAWBERRY LYCHEE · 1 KG', w * x, h - 126, '800 34px Montserrat', css('--crimson'), '6px');
     text(g, 'REAL SAIYAN WELLNESS', w / 2, 112, '800 30px Montserrat', undefined, '10px');
     text(g, 'RSW', w / 2 + 10, 300, '900 215px Archivo', css('--coal')); // manga drop shadow
     text(g, 'RSW', w / 2, 290, '900 215px Archivo');
-    text(g, 'WHEY PROTEIN', w / 2, 470, '800 56px Montserrat', undefined, '8px');
+    text(g, 'PROJUZZ PROTEIN', w / 2, 470, '800 56px Montserrat', undefined, '8px');
     [...'プロテイン'].forEach((ch, i) => text(g, ch, w * 0.3, 140 + i * 80, '68px "Dela Gothic One"'));
     text(g, 'પ્રોટીન', w * 0.76, 270, '800 112px "Anek Gujarati"');
     text(g, 'અમદાવાદ', w * 0.76, 390, '600 44px "Anek Gujarati"');

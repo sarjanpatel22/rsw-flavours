@@ -19,6 +19,7 @@ function setMode(mode, origin) {
     root.dataset.mode = mode;
     syncToggle();
     orderSections();
+    dressFlavours();
     // Clean's banner plays its entrance for the newcomer; Manga always starts at the top, with its intro
     if (mode === 'clean') show(current, false);
     if (mode === 'manga') {
@@ -108,19 +109,26 @@ const chatPicks = chat.querySelector('.chat-picks');
 const chatForm = chat.querySelector('.chat-form');
 const chatInput = chatForm.elements.q;
 
-// Names and prices come from the shop's cards, so Sensei never quotes a stale one, and the plan can show a
-// card's carton
-const shop = [...document.querySelectorAll('.products > li:not(.future)')].map((li) => ({
-  li,
-  tag: li.querySelector('.tag').textContent,
-  name: li.querySelector('h3').textContent,
-  price: li.querySelector('.buy span').textContent,
-  about: li.querySelector('.meta + p').textContent,
-}));
+// Names, flavours and prices come from the shop, so Sensei never quotes a stale one. A product's price and
+// what it does are its first flavour's; a flavour that isn't out yet is left out.
+const shop = [...document.querySelectorAll('.line')].map((line) => {
+  const tiles = [...line.querySelectorAll('label')].filter((tile) => !tile.querySelector('small'));
+  const first = document.getElementById(tiles[0].control.value);
+  return {
+    tag: line.dataset.tag,
+    tile: tiles[0],
+    name: first.querySelector('.buy b').textContent,
+    type: line.querySelector('h3 small').textContent.toLowerCase(),
+    price: first.querySelector('.price').textContent,
+    about: first.querySelector('.taste').lastChild.textContent.trim(),
+    flavours: tiles.map((tile) => tile.textContent.trim()).join(', '),
+  };
+});
+const soon = [...document.querySelectorAll('.line label small')].map((small) => small.previousSibling.textContent.trim()).join(', ');
 const product = (tag) => shop.find((p) => p.tag === tag);
 function describe(tag) {
-  const { name, price, about } = product(tag);
-  return `${name}, ${price}. ${about} <a href="#lab">See it in the shop</a>`;
+  const { tile, name, type, price, about, flavours } = product(tag);
+  return `${name} (${type}), ${price}. ${about} Flavours: ${flavours}. <a href="#lab" data-flavour="${tile.control.value}">See it in the shop</a>`;
 }
 
 // Each choice: its value, its label, the words that pick it when typed, and its tile's photo (food has
@@ -145,11 +153,12 @@ const negation = /\b(no|not|never|without|don['’]?t|can['’]?t|cannot|nahi|na
 
 // What Sensei can answer at any point; the first match answers
 const faqs = [
-  [/\b(price|prices|cost|kitna|kitne|rate|mrp|rupees?|rs)\b|₹/, () => `${shop.map((p) => `${p.name} ${p.price}`).join(', ')}. <a href="#lab">See the shop</a>`],
-  [/\b(protein|whey)/, () => describe('Protein')],
-  [/creatine/, () => describe('Creatine')],
-  [/\b(hydrat|electrolyte|sachet)/, () => describe('Hydration')],
-  [/\bpre\b|pre-?workout|\benergy/, () => describe('Pre-Workout')],
+  [/\b(price|prices|cost|kitna|kitne|rate|mrp|rupees?|rs)\b|₹/, () => `${shop.map((p) => `${p.name} ${p.price} (${p.type})`).join(', ')}. <a href="#lab">See the shop</a>`],
+  [/\b(protein|whey|yeast|projuz)/, () => describe('Protein')],
+  [/creatine|creajin/, () => describe('Creatine')],
+  [/\b(hydra|electrolyte)/, () => describe('Hydration')],
+  [/\b(flavou?r|taste|swad|masala|pineapple|melon|soda|straw|mango|peach|l[iy]t?ch[ie]|(black ?)?currant|passion|paradise|raspberry|yuzu|coffee|hazelnut|blueberry|lemon|next drop)/, () =>
+    `${shop.map((p) => `<b>${p.name}</b>: ${p.flavours}`).join('. ')}.${soon ? ` In the next drop: ${soon}.` : ''} <a href="#lab">See them crash</a>`],
   [/\b(ship|deliver|courier|cod)/, () => `${document.querySelector('.promo span').textContent}. Orders open when the shop launches.`],
   [/\b(order|buy|checkout|pay|upi|cart)/, () => 'Add to cart works now. Checkout opens when the shop launches.'],
   [/\b(lab|test|report|batch|safe|side effect|quality)/, () => "Every batch is lab-tested. Supplements don't replace a balanced diet, and if you have a medical condition, talk to a doctor first."],
@@ -219,7 +228,7 @@ function ask() {
 
 function plan() {
   const { goal, diet, train } = picked;
-  const [tag, why] = diet === 'veg' ? ['Protein', 'Vegetarian meals often run short on protein, so a scoop of whey is an easy top-up.']
+  const [tag, why] = diet === 'veg' ? ['Protein', 'Vegetarian meals often run short on protein, so a scoop of Projuzz is an easy top-up.']
     : goal === 'muscle' ? ['Creatine', 'Your meals already bring protein, so creatine is your next step.']
     : ['Hydration', 'Fat loss means lots of cardio.'];
   const pick = product(tag);
@@ -230,15 +239,15 @@ function plan() {
     <p><b>Workout.</b> ${workouts[train][goal]}</p>
     <p><b>Nutrition.</b> About 1.6–2 g of protein per kg of body weight a day (110–140 g at 70 kg), water through the day and 7–9 hours of sleep.</p>
     <div class="chat-pick">
-      <div><p class="chat-pick-name">${pick.name}</p><p>${pick.price}</p></div>
+      <div><p class="chat-pick-name">${pick.name}</p><p>${pick.price}</p><p>${pick.tile.textContent.trim()}</p></div>
       <p>${why} ${pick.about}</p>
       <button class="btn add" type="button">Add to cart</button>
     </div>
     <p class="chat-fine">General guidance, not medical advice. Talk to a doctor if you have a medical condition.</p>`);
-  // The pick shows its shop card's 3D carton; the card carries the carton's colours
-  const carton = pick.li.querySelector('.stage').cloneNode(true);
-  carton.style.cssText = pick.li.style.cssText;
-  card.querySelector('.chat-pick').prepend(carton);
+  // The pick shows its first flavour's tile from the shop
+  const tub = pick.tile.querySelector('img').cloneNode();
+  tub.style.cssText = pick.tile.style.cssText;
+  card.querySelector('.chat-pick').prepend(tub);
   chatLog.scrollTop = ready.offsetTop - 16; // read the plan from its top
   offer(finished.map(chip));
 }
@@ -294,9 +303,9 @@ chatLog.addEventListener('click', (e) => {
 chat.addEventListener('toggle', (e) => {
   if (e.newState === 'open' && !matchMedia('(pointer: coarse)').matches) chatInput.focus();
 });
-// The launcher keeps out of the way: off the hero (the first impression) and the footer (it has the
-// contact links). They count until only the top 30% shows them: after the Shop link, the hero's last
-// strip sits under the bar.
+// The launcher keeps out of the way: off the hero (the first impression), the flavours (their tiles and
+// buttons run to the corner) and the footer (it has the contact links). They count until only the top
+// 30% shows them: after the Shop link, the hero's last strip sits under the bar.
 const chatToggle = document.querySelector('.chat-toggle');
 const inView = new Set();
 const inTheWay = new IntersectionObserver((entries) => {
@@ -306,7 +315,7 @@ const inTheWay = new IntersectionObserver((entries) => {
   });
   chatToggle.classList.toggle('is-shown', !inView.size);
 }, { rootMargin: '-30% 0px 0px' });
-document.querySelectorAll('.hero, .footer').forEach((el) => inTheWay.observe(el));
+document.querySelectorAll('.hero, .clash, .footer').forEach((el) => inTheWay.observe(el));
 
 // ---------- Music: on by default, from the visitor's first click or key (browsers allow sound only after one) ----------
 // Picking a mode in the opening dialog is that first click. The switch mutes it and the choice is kept; it
@@ -578,25 +587,115 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reduceMotion) {
   });
 }
 
-// ---------- Clean's shop: drag a carton round with the mouse; it swings back when let go ----------
-document.querySelectorAll('.products .stage').forEach((stage) => {
-  const product = stage.querySelector('.product');
-  stage.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse' || root.dataset.mode !== 'clean') return;
-    e.preventDefault(); // no text selection
-    const from = e.clientX;
-    const start = parseFloat(getComputedStyle(product).getPropertyValue('--spin'));
-    const turn = (m) => product.style.setProperty('--spin', `${start + (m.clientX - from) * 0.6}deg`);
-    stage.setPointerCapture(e.pointerId);
-    product.classList.add('is-turning');
-    stage.addEventListener('pointermove', turn);
-    stage.addEventListener('lostpointercapture', () => {
-      stage.removeEventListener('pointermove', turn);
-      product.classList.remove('is-turning');
-      product.style.removeProperty('--spin');
-    }, { once: true });
-  });
+// ---------- The flavours: each is a clash, one on the stage at a time ----------
+// The tiles under the stage are radio buttons, so the arrow keys work too; a tap on the tub or a sideways
+// swipe moves to the next. styles.css plays the crash when a flavour gets .is-on.
+const clash = document.querySelector('.clash');
+const flavours = [...clash.querySelectorAll('.flavour')];
+const tiles = [...clash.querySelectorAll('[name="flavour"]')];
+const pickedFlavour = () => tiles.findIndex((tile) => tile.checked);
+let onStage = -1;
+let picks = 0;
+
+// A flavour's pictures load the first time they're needed, in the mode's own style
+function paint(li) {
+  const { mode } = root.dataset;
+  const crash = li.querySelector('.crash');
+  if (crash.dataset.mode === mode) return;
+  crash.dataset.mode = mode;
+  const img = (className, part = '') => `<img class="${className}" src="img/flavours/${mode}/${li.id}${part}.webp" alt="">`;
+  const name = tiles[flavours.indexOf(li)].parentElement.textContent.trim();
+  crash.innerHTML = img('juice').repeat(3)
+    + `<button class="tub" type="button" aria-label="${name}. Tap me for the next flavour" data-cursor="Next">${img('', '-tub')}</button>`
+    + [1, 2, 3, 4].map((n) => img('bit', `-${n}`)).join('');
+}
+
+async function stage(i) {
+  const li = flavours[i];
+  const pick = ++picks;
+  paint(li);
+  // It plays once its pictures are in, or after 1.5 s on a slow connection
+  const loaded = [...li.querySelectorAll('img')].map((img) => img.decode().catch(() => {}));
+  await Promise.race([Promise.all(loaded), new Promise((done) => setTimeout(done, 1500))]);
+  if (pick !== picks) return; // another was picked meanwhile
+  const held = document.activeElement.matches('.tub'); // the last tub is about to hide: the keyboard moves on to the new one
+  flavours[onStage]?.classList.remove('is-on');
+  onStage = i;
+  li.classList.add('is-on');
+  if (held) li.querySelector('.tub').focus({ preventScroll: true });
+  paint(flavours[(i + 1) % flavours.length]); // the next one's pictures, ready for a tap on the tub
+}
+
+// Phones: the picked tile stays in sight in its row
+function showTile(behavior) {
+  const tile = tiles[pickedFlavour()].parentElement;
+  const row = tile.closest('.picker');
+  row.scrollTo({ left: tile.offsetLeft - (row.clientWidth - tile.offsetWidth) / 2, behavior });
+}
+
+// Photos in Clean, ink in Manga
+function dressFlavours() {
+  tiles.forEach((tile) => { tile.nextElementSibling.src = `img/flavours/${root.dataset.mode}/${tile.value}-mini.webp`; });
+  if (onStage < 0) return;
+  stage(pickedFlavour());
+  showTile('instant'); // the sections just moved, which scrolled the row back to its start
+}
+dressFlavours();
+
+function pickFlavour(i) {
+  const tile = tiles[(i + tiles.length) % tiles.length];
+  tile.checked = true;
+  tile.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+clash.addEventListener('change', (e) => {
+  stage(tiles.indexOf(e.target));
+  showTile(reduceMotion ? 'auto' : 'smooth');
 });
+// One crash per key press: a held key would strobe through them
+clash.addEventListener('keydown', (e) => {
+  if (e.repeat && (e.key === 'Enter' || (e.key.startsWith('Arrow') && e.target.matches('input')))) e.preventDefault();
+});
+// A picture that failed to load gets another try the next time its flavour is picked (image errors don't bubble)
+clash.addEventListener('error', (e) => { delete e.target.closest('.crash')?.dataset.mode; }, true);
+clash.addEventListener('click', (e) => {
+  if (!e.target.closest('.tub')) return;
+  clash.classList.add('is-tapped'); // the "Tap me" sticker has done its job
+  pickFlavour(pickedFlavour() + 1);
+});
+// A link to one flavour, elsewhere on the page or in Sensei's answers
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('[data-flavour]');
+  if (link) pickFlavour(tiles.findIndex((tile) => tile.value === link.dataset.flavour));
+});
+// The fruit and the tub lean a little with the mouse, at different depths
+clash.addEventListener('pointermove', (e) => {
+  if (reduceMotion || e.pointerType !== 'mouse') return;
+  clash.style.setProperty('--mx', (e.clientX / innerWidth * 2 - 1).toFixed(2));
+  clash.style.setProperty('--my', (e.clientY / innerHeight * 2 - 1).toFixed(2));
+}, { passive: true });
+let swipe;
+clash.addEventListener('pointerdown', (e) => { swipe = e.isPrimary ? e : null; }); // a second finger makes it a pinch
+clash.addEventListener('pointerup', (e) => {
+  if (swipe?.pointerId !== e.pointerId || window.visualViewport?.scale > 1) return; // zoomed in, a drag only looks around
+  const [x, y] = [e.clientX - swipe.clientX, e.clientY - swipe.clientY];
+  if (e.pointerType === 'mouse' || !e.target.closest('.flavours') || Math.abs(x) < 40 || Math.abs(x) < Math.abs(y)) return;
+  pickFlavour(pickedFlavour() - Math.sign(x));
+});
+// The first crash waits until the stage is on screen; off screen, everything in it rests
+new IntersectionObserver(([e]) => {
+  clash.classList.toggle('is-away', !e.isIntersecting);
+  if (e.isIntersecting && onStage < 0) stage(pickedFlavour());
+}, { threshold: 0.2 }).observe(clash);
+// Its pictures load while it is still a screen and a half away
+new IntersectionObserver(([e], io) => {
+  if (!e.isIntersecting) return;
+  io.disconnect();
+  paint(flavours[pickedFlavour()]);
+}, { rootMargin: '150% 0px' }).observe(clash);
+// Upright phones: the music switch makes way while the tiles' names are under it
+new IntersectionObserver(([e]) => soundToggle.classList.toggle('is-over', e.isIntersecting), { rootMargin: '-85% 0px 0px' })
+  .observe(clash.querySelector('.picker'));
 
 // ---------- Manga power-up hero: --power climbs 0 → 1 while the pinned hero scrolls ----------
 const hero = document.querySelector('.hero');
